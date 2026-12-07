@@ -33,14 +33,15 @@ UPSTREAM_COMMIT = "790793b"  # tested revision of Stability-AI/stable-audio-3
 HOME = Path(os.environ.get("STABLE_AUDIO_HOME", Path.home() / ".local/share/stable-audio-skill")).expanduser()
 UPSTREAM = HOME / "upstream"
 TFLITE = UPSTREAM / "optimized" / "tflite"
+MLX = UPSTREAM / "optimized" / "mlx"  # Apple Silicon (experimental, untested by the author)
 TORCH_VENV = HOME / "venv-torch"
 STATE = HOME / "state.json"
 
 # model key -> names used by each backend
 MODELS = {
-    "sfx": {"kind": "sfx", "tflite": "sm-sfx", "torch": "small-sfx", "hf": "stabilityai/stable-audio-3-small-sfx", "max": 120},
-    "music": {"kind": "music", "tflite": "sm-music", "torch": "small-music", "hf": "stabilityai/stable-audio-3-small-music", "max": 120},
-    "medium": {"kind": "music", "tflite": "medium", "torch": "medium", "hf": "stabilityai/stable-audio-3-medium", "max": 380},
+    "sfx": {"kind": "sfx", "tflite": "sm-sfx", "torch": "small-sfx", "hf": "stabilityai/stable-audio-3-small-sfx", "max": 120, "mlx_decoder": "same-s"},
+    "music": {"kind": "music", "tflite": "sm-music", "torch": "small-music", "hf": "stabilityai/stable-audio-3-small-music", "max": 120, "mlx_decoder": "same-s"},
+    "medium": {"kind": "music", "tflite": "medium", "torch": "medium", "hf": "stabilityai/stable-audio-3-medium", "max": 380, "mlx_decoder": "same-l"},
 }
 TFLITE_REPO = "stabilityai/stable-audio-3-optimized"
 DEFAULT_SECONDS = {"sfx": 3.0, "music": 30.0}
@@ -156,13 +157,22 @@ def detect() -> dict:
         gpus.append("apple")
     info["gpus"] = gpus
 
-    if "intel" in gpus and info["os"] == "Linux":
+    if info["os"] == "Windows":
+        info["recommended"] = "none"
+        info["why"] = ("Native Windows is not supported. Install WSL2 (Ubuntu), then run Claude Code or Codex "
+                       "inside Ubuntu and use this skill there (untested).")
+    elif "apple" in gpus:
+        info["recommended"] = "mlx"
+        info["why"] = ("Apple Silicon found. The mlx backend uses Stability AI's official MLX build "
+                       "(experimental, not yet tested with this skill). The cpu backend is the fallback.")
+    elif "intel" in gpus and info["os"] == "Linux":
         info["recommended"] = "xpu"
         info["why"] = "Intel GPU found. The xpu backend (experimental) was much faster than CPU in testing."
     else:
         info["recommended"] = "cpu"
-        info["why"] = ("Only cpu and xpu backends exist in this version. "
-                       + ("NVIDIA/Apple GPUs are not supported yet, so CPU is used." if gpus else "No supported GPU found."))
+        info["why"] = ("NVIDIA GPUs are not supported yet, so CPU is used." if "nvidia" in gpus
+                       else "No supported GPU found." if info["os"] == "Linux"
+                       else "CPU backend (official LiteRT build; macOS untested with this skill).")
     return info
 
 
@@ -176,7 +186,7 @@ def backends(st: dict) -> dict:
 def installed() -> dict:
     st = load_state()
     return {"default": st.get("default") or st.get("backend"), "backends": backends(st), "upstream": UPSTREAM.exists(),
-            "cpu_runtime": (TFLITE / ".venv").exists(), "torch_runtime": (TORCH_VENV / "bin" / "python").exists()}
+            "cpu_runtime": (TFLITE / ".venv").exists(), "mlx_runtime": (MLX / ".venv").exists(), "torch_runtime": (TORCH_VENV / "bin" / "python").exists()}
 
 
 def cmd_doctor(a) -> int:
@@ -210,6 +220,15 @@ def plan(backend: str, models: list[str], online: bool) -> dict:
         p["downloads"].append({"repo": TFLITE_REPO, "what": "CPU (LiteRT) weights for " + ", ".join(models),
                                "approx_gb": round(0.7 * len(models) + 0.6 + 0.1, 1), "gated": False})
         p["notes"].append("CPU weights are public. Anonymous downloads are rate-limited; `hf auth login` makes them faster.")
+    elif backend == "mlx":
+        p["steps"].append(f"run the official Apple Silicon (MLX) installer (uv venv in {MLX / '.venv'})")
+        # sizes from the public repo: text encoder 0.57 GB, Small DiT 0.92 GB each, same-s codec 0.43 GB,
+        # Medium DiT 2.91 GB + same-l codec 3.4 GB
+        gb = 0.57 + sum(0.92 for m in models if m != "medium") + (0.43 if any(m != "medium" for m in models) else 0) \
+            + (6.31 if "medium" in models else 0)
+        p["downloads"].append({"repo": TFLITE_REPO, "what": "MLX weights for " + ", ".join(models),
+                               "approx_gb": round(gb, 1), "gated": False})
+        p["notes"].append("Experimental: the MLX backend has not been tested with this skill yet. If it fails, use --backend cpu.")
     else:
         p["steps"].append(f"create {TORCH_VENV} with PyTorch for Intel GPU (XPU) and pinned dependencies")
         p["steps"].append("verify the GPU with a 2-second test generation")
@@ -266,6 +285,14 @@ def setup_cpu(models: list[str]) -> None:
         raise SystemExit("CPU installer failed (see output above)")
 
 
+def setup_mlx(models: list[str]) -> None:
+    dl = ",".join(MODELS[m]["tflite"] for m in models)
+    say(f"Installing Apple Silicon (MLX) runtime and downloading: {dl}")
+    r = run(["bash", "install.sh", "-y", "--download", dl], cwd=MLX)
+    if r.returncode != 0:
+        raise SystemExit("MLX installer failed (see output above). Try: setup --backend cpu")
+
+
 def torch_py() -> Path:
     return TORCH_VENV / "bin" / "python"
 
@@ -308,6 +335,12 @@ def cmd_setup(a) -> int:
     bad = [m for m in models if m not in MODELS]
     if bad:
         raise SystemExit(f"unknown model(s): {', '.join(bad)} (choose from {', '.join(MODELS)})")
+    if info["os"] == "Windows":
+        raise SystemExit(info["why"])
+    if backend == "none":
+        raise SystemExit(info["why"])
+    if backend == "mlx" and "apple" not in info["gpus"]:
+        raise SystemExit("The mlx backend needs a Mac with Apple Silicon (M1 or later).")
     if backend == "xpu" and "intel" not in info["gpus"]:
         say("Warning: no Intel GPU detected; the xpu backend will probably fail.")
     p = plan(backend, models, online=not a.offline)
@@ -318,11 +351,11 @@ def cmd_setup(a) -> int:
     if not a.yes:
         say("\nNothing was changed. Re-run with --yes to install.")
         return 0
-    for t in ("git",) + (("uv",) if backend == "xpu" else ()):
+    for t in ("git",) + (("uv",) if backend in ("xpu", "mlx") else ()):
         if not shutil.which(t):
             raise SystemExit(f"{t} is required")
     ensure_upstream()
-    (setup_cpu if backend == "cpu" else setup_xpu)(models)
+    {"cpu": setup_cpu, "mlx": setup_mlx, "xpu": setup_xpu}[backend](models)
     st = load_state()
     bk = backends(st)
     bk[backend] = sorted(set(bk.get(backend, [])) | set(models))
@@ -334,15 +367,18 @@ def cmd_setup(a) -> int:
 
 
 # ---------------------------------------------------------------- generate
-def gen_cpu(model: str, jobs: list[dict]) -> list[dict]:
-    sa3 = TFLITE / "sa3"
+def gen_cpu(model: str, jobs: list[dict], backend: str = "cpu") -> list[dict]:
+    """cpu (LiteRT) and mlx (Apple Silicon) share the same official `sa3` command line."""
+    root = MLX if backend == "mlx" else TFLITE
+    decoder = MODELS[model]["mlx_decoder"] if backend == "mlx" else "same-s"
+    sa3 = root / "sa3"
     env = {**os.environ, "HF_HUB_OFFLINE": "1"}
     res = []
     for j in jobs:
         t0 = dt.datetime.now()
-        r = run([str(sa3), "--dit", MODELS[model]["tflite"], "--decoder", "same-s", "--prompt", j["prompt"],
+        r = run([str(sa3), "--dit", MODELS[model]["tflite"], "--decoder", decoder, "--prompt", j["prompt"],
                  "--seconds", str(j["seconds"]), "--seed", str(j["seed"]), "--out", j["out"]],
-                cwd=TFLITE, capture_output=True, stdin=subprocess.DEVNULL, env=env)
+                cwd=root, capture_output=True, stdin=subprocess.DEVNULL, env=env)
         ok = r.returncode == 0 and Path(j["out"]).exists()
         res.append({**j, "ok": ok, "secs": round((dt.datetime.now() - t0).total_seconds(), 2),
                     **({} if ok else {"error": (r.stderr or r.stdout)[-800:]})})
@@ -442,7 +478,8 @@ def cmd_generate(a) -> int:
         raise SystemExit("Not set up yet. Run: setup")
     if model not in bk.get(backend, []):
         raise SystemExit(f"Model '{model}' is not installed. Run: setup --backend {backend} --models {model} --yes")
-    if backend == "cpu" and not (TFLITE / ".venv").exists() or backend == "xpu" and not torch_py().exists():
+    runtime = {"cpu": TFLITE / ".venv", "mlx": MLX / ".venv", "xpu": torch_py()}[backend]
+    if not runtime.exists():
         raise SystemExit(f"The {backend} runtime is missing. Run setup again.")
 
     prompt = Path(a.prompt_file).read_text().strip() if a.prompt_file else (a.prompt or "").strip()
@@ -465,7 +502,7 @@ def cmd_generate(a) -> int:
     jobs = [{"prompt": prompt, "seconds": seconds, "seed": s, "out": str((outdir / "raw" / f"{name}-seed{s}.wav").resolve())}
             for s in seeds]
     say(f"Generating {a.n} x {seconds:g} s {kind} with {model} on {backend} ...")
-    results = (gen_cpu if backend == "cpu" else gen_torch)(model, jobs)
+    results = gen_torch(model, jobs) if backend == "xpu" else gen_cpu(model, jobs, backend)
 
     items = []
     for r in sorted(results, key=lambda r: seeds.index(r["seed"])):
@@ -477,7 +514,7 @@ def cmd_generate(a) -> int:
         items.append(it)
     manifest = {"skill_version": SKILL_VERSION, "created": dt.datetime.now().isoformat(timespec="seconds"),
                 "name": name, "kind": kind, "model": model, "backend": backend,
-                "precision": "fp16" if backend == "xpu" else "w8a8", "upstream_commit": st.get("upstream_commit"),
+                "precision": {"xpu": "fp16", "mlx": "f16"}.get(backend, "w8a8"), "upstream_commit": st.get("upstream_commit"),
                 "prompt": prompt, "request": a.request or "", "seconds": seconds, "steps": 8,
                 "post": {"enabled": not a.no_post and bool(shutil.which("ffmpeg")), "loudness": a.loudness,
                          "formats": a.formats}, "items": items}
@@ -520,7 +557,7 @@ def main() -> int:
     d.add_argument("--json", action="store_true")
 
     s = sub.add_parser("setup", help="show install plan; --yes to install")
-    s.add_argument("--backend", choices=["auto", "cpu", "xpu"], default="auto")
+    s.add_argument("--backend", choices=["auto", "cpu", "xpu", "mlx"], default="auto")
     s.add_argument("--models", default="sfx,music", help="comma list: sfx, music, medium")
     s.add_argument("--yes", action="store_true", help="actually install")
     s.add_argument("--offline", action="store_true", help="do not query Hugging Face for sizes/access")
@@ -537,7 +574,7 @@ def main() -> int:
         g.add_argument("--n", type=int, default=3, help="number of variations (seeds)")
         g.add_argument("--seed", type=int, help="first seed; others count up from it")
         g.add_argument("--model", choices=[m for m in MODELS if MODELS[m]["kind"] == kind])
-        g.add_argument("--backend", choices=["cpu", "xpu"])
+        g.add_argument("--backend", choices=["cpu", "xpu", "mlx"])
         g.add_argument("--name", help="short name for files")
         g.add_argument("--out-dir", help="parent folder (default ./stable-audio-output)")
         g.add_argument("--formats", type=lambda v: [x for x in v.split(",") if x in ("mp3", "ogg")], default=["mp3"],

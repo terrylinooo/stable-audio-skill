@@ -40,7 +40,8 @@ Understand everyday wording in any language and turn it into options:
 ## Setup
 
 1. Run `setup --backend <cpu|xpu> --models <list>` **without** `--yes`. It prints the plan: what is downloaded, how big it is, where it is written, and whether the Hugging Face account can access each gated model. Show this to the user.
-   - Backend: use what `doctor` suggests. `cpu` works everywhere it was tested. `xpu` (Intel GPU, Linux) is experimental: much faster, but bigger downloads and it needs gated models. NVIDIA and Apple GPUs are not supported in this version, so use `cpu` there.
+   - Backend: use what `doctor` suggests. `cpu` is tested on Linux. `xpu` (Intel GPU, Linux) is experimental: much faster, but bigger downloads and it needs gated models. `mlx` (Apple Silicon Mac) uses Stability AI's official MLX build and has not been tested with this skill yet: tell the user that, and offer `cpu` if it fails. NVIDIA GPUs are not supported in this version, so use `cpu` there.
+   - Windows: native Windows is not supported. `doctor` says so. Explain that the user can install WSL2 (Ubuntu), then install and run Claude Code or Codex inside Ubuntu and use this skill there (untested). Do not try to install on native Windows.
    - Models: `sfx,music` by default. Add `medium` only if the user wants it (better music, songs up to 6 min 20 s, much larger and slower).
 2. If the plan says a model NEEDS TERMS ACCEPTED or NEEDS LOGIN (xpu only):
    - Give the model page links (`https://huggingface.co/stabilityai/stable-audio-3-small-sfx`, `...-small-music`, `...-medium`) and ask the user to log in and accept the terms.

@@ -63,7 +63,7 @@ git clone https://github.com/terrylinooo/stable-audio-skill ~/.agents/skills/sta
 
 特定のプロジェクトだけで使う場合は、プロジェクト内の `.claude/skills/stable-audio`（Claude Code）または `.agents/skills/stable-audio`（Codex）にクローンしてください。スキルが表示されない場合は、エージェントを再起動してください。
 
-動作に必要なのは Linux x86-64、Python 3.9以上、`git`、[`uv`](https://docs.astral.sh/uv/)、MP3・OGGへの変換や後処理に使う `ffmpeg` です。
+動作に必要なのは Linux x86-64 または Apple Silicon 搭載の Mac（Windows では WSL2 を使用）、Python 3.9以上、`git`、[`uv`](https://docs.astral.sh/uv/)、MP3・OGGへの変換や後処理に使う `ffmpeg` です。
 
 ## 使い方
 
@@ -87,7 +87,14 @@ $stable-audio sfx 宇宙船の自動ドアがスライドして開く音
 $stable-audio music 落ち着いたメインメニュー用のBGMを60秒
 ```
 
-「爆発の効果音を作って」のように頼むだけでも、エージェントがこのスキルを使います。
+### 普通に頼むだけでも OK
+
+コマンドは不要です。欲しい音を自分の言葉で伝えれば、Claude Code でも Codex でもこの skill を自動で使います。
+```
+ゲーム用にレーザー銃の発射音を作って
+メインメニュー用の落ち着いた曲を 60 秒
+コイン取得音を 5 パターン、Godot 用に ogg で
+```
 
 | サブコマンド | 内容 |
 |---|---|
@@ -104,9 +111,30 @@ $stable-audio music 落ち着いたメインメニュー用のBGMを60秒
 |---|---|---|
 | CPU（公式LiteRTビルド） | Linuxで動作確認済み | 約20秒 |
 | Intel GPU（PyTorch XPU、fp16） | 実験的対応。Intel Core Ultra 5搭載のノートPC 1台で動作確認済み | 約2秒 |
-| NVIDIA、Apple Silicon、Windows | 現時点では未対応 | — |
+| Apple Silicon 搭載の Mac（公式 MLX ビルド） | 実験的対応。このスキルでの動作は未確認 | — |
+| Windows（WSL2 + CPU） | 動作未確認 | — |
+| NVIDIA | 現時点では未対応 | — |
 
 時間は同じノートPCで生成処理だけを計測したものです。Intel GPUバックエンドはダウンロード容量が大きく、Hugging Faceでアクセス制限付きのPyTorchの重みを取得する権限も必要です。詳しくは [references/hardware.md](../references/hardware.md)（英語）をご覧ください。
+
+### Mac
+
+Apple Silicon（M1 以降）を搭載した Mac では、`setup` が `mlx` バックエンドを選択し、Stability AI の公式 MLX ビルドを Mac の GPU で実行します。あらかじめ `git` と `uv` をインストールしてください（例：`brew install git uv ffmpeg`）。このスキルでの `mlx` バックエンドの動作は未確認です。うまく動かない場合は、CPU バックエンドを使ってください。
+```
+/stable-audio setup --backend cpu
+```
+Intel 搭載の Mac では、CPU バックエンドを試せます（動作未確認）。
+
+### Windows
+
+Windows でのネイティブ実行には対応していません。WSL2 を使ってください（動作未確認）。
+1. PowerShell で `wsl --install` を実行し、PC を再起動します。このコマンドで Ubuntu がインストールされます。
+2. Ubuntu 上で必要なツールとエージェント（Claude Code または Codex）をインストールします。
+```
+sudo apt update && sudo apt install -y git ffmpeg python3
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+3. Ubuntu 上で上記の Linux 用の `git clone` コマンドを実行してこのスキルをインストールし、同じく Ubuntu 上でエージェントを起動して、CPU バックエンドを使います。
 
 ### Codex で Intel GPU を使う
 

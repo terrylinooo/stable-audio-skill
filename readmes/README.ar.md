@@ -63,7 +63,7 @@ git clone https://github.com/terrylinooo/stable-audio-skill ~/.agents/skills/sta
 
 إذا أردت استخدام المهارة في مشروع واحد فقط، فاستنسخ المستودع داخل المشروع إلى `.claude/skills/stable-audio` لـ Claude Code أو `.agents/skills/stable-audio` لـ Codex. إذا لم تظهر المهارة، فأعد تشغيل المساعد.
 
-تحتاج إلى Linux x86-64 وPython 3.9 أو أحدث و`git` و[`uv`](https://docs.astral.sh/uv/)، وإلى `ffmpeg` لإخراج ملفات MP3 وOGG ومعالجة الصوت بعد توليده.
+تحتاج إلى Linux x86-64 أو جهاز Mac مزوّد بشريحة Apple Silicon (على Windows عبر WSL2) وPython 3.9 أو أحدث و`git` و[`uv`](https://docs.astral.sh/uv/)، وإلى `ffmpeg` لإخراج ملفات MP3 وOGG ومعالجة الصوت بعد توليده.
 
 ## الاستخدام
 
@@ -87,7 +87,14 @@ $stable-audio sfx صوت باب ينزلق ليفتح في مشهد خيال ع�
 $stable-audio music موسيقى هادئة للقائمة الرئيسية، 60 ثانية
 ```
 
-يمكنك أيضًا أن تقول مثلًا «اصنع لي مؤثرًا صوتيًا لانفجار»، وسيستخدم المساعد المهارة.
+### أو اطلب ذلك بكلماتك فقط
+
+لا حاجة إلى أمر. صِف الصوت بكلماتك، وسيختار كل من Claude Code وCodex هذه المهارة تلقائيًا.
+```
+اصنع لي مؤثر صوت لطلقة مسدس ليزر للعبتي
+أحتاج إلى 60 ثانية من موسيقى هادئة للقائمة الرئيسية
+أعطني 5 نسخ من صوت التقاط عملة، بصيغة ogg لـ Godot
+```
 
 | الأمر الفرعي | وظيفته |
 |---|---|
@@ -104,9 +111,30 @@ $stable-audio music موسيقى هادئة للقائمة الرئيسية، 60
 |---|---|---|
 | CPU (إصدار LiteRT الرسمي) | اختُبر على Linux | نحو 20 ثانية |
 | معالج رسوميات Intel ‏(PyTorch XPU، ‏fp16) | تجريبي، اختُبر على حاسوب محمول واحد بمعالج Intel Core Ultra 5 | نحو ثانيتين |
-| NVIDIA وApple Silicon وWindows | لا تتوفر لها إمكانية التشغيل بعد | — |
+| جهاز Mac بشريحة Apple Silicon (إصدار MLX الرسمي) | تجريبي، لم يُختبر بعد مع هذه المهارة | — |
+| Windows (WSL2 + CPU) | لم يُختبر | — |
+| NVIDIA | غير مدعوم بعد | — |
 
 تقيس هذه الأوقات مدة التوليد فقط على حاسوب محمول واحد. يتطلب التشغيل على معالج رسوميات Intel تنزيل ملفات أكبر والحصول على إذن للوصول إلى أوزان PyTorch المقيّدة على Hugging Face. راجع [references/hardware.md](../references/hardware.md) (بالإنجليزية) للتفاصيل.
+
+### Mac
+
+على أجهزة Mac المزوّدة بشريحة Apple Silicon (من M1 فما أحدث)، يختار الأمر `setup` الواجهة الخلفية `mlx`، التي تشغّل إصدار MLX الرسمي من Stability AI على معالج الرسوميات في الجهاز. ثبّت `git` و`uv` أولًا (مثلًا بالأمر `brew install git uv ffmpeg`). لم تُختبر الواجهة الخلفية `mlx` بعد مع هذه المهارة. إذا تعذّر تشغيلها، فاستخدم الواجهة الخلفية CPU:
+```
+/stable-audio setup --backend cpu
+```
+يمكنك تجربة الواجهة الخلفية CPU على أجهزة Mac بمعالجات Intel (لم تُختبر).
+
+### Windows
+
+لا يمكن تشغيل المهارة مباشرةً على Windows. استخدم WSL2 (لم يُختبر):
+1. شغّل الأمر `wsl --install` في PowerShell، ثم أعد تشغيل الجهاز. يثبّت هذا الأمر Ubuntu.
+2. ثبّت الأدوات ووكيلك (Claude Code أو Codex) داخل Ubuntu:
+```
+sudo apt update && sudo apt install -y git ffmpeg python3
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+3. من داخل Ubuntu، ثبّت هذه المهارة باستخدام أمر `git clone` المبيّن أعلاه لنظام Linux. ثم شغّل الوكيل داخل Ubuntu واستخدم الواجهة الخلفية CPU.
 
 ### استخدام وحدة معالجة الرسوميات من Intel في Codex
 

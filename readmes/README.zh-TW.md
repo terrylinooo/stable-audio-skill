@@ -63,7 +63,7 @@ git clone https://github.com/terrylinooo/stable-audio-skill ~/.agents/skills/sta
 
 只想在某個專案裡用的話，clone 到專案裡的 `.claude/skills/stable-audio`（Claude Code）或 `.agents/skills/stable-audio`（Codex）。如果沒看到這個 skill，重新啟動 AI 程式助手。
 
-需要：Linux x86-64、Python 3.9 以上、`git`、[`uv`](https://docs.astral.sh/uv/)，以及轉 MP3／OGG 和後製用的 `ffmpeg`。
+需要：Linux x86-64 或 Apple Silicon 的 Mac（Windows 透過 WSL2）、Python 3.9 以上、`git`、[`uv`](https://docs.astral.sh/uv/)，以及轉 MP3／OGG 和後製用的 `ffmpeg`。
 
 ## 使用
 
@@ -87,7 +87,14 @@ $stable-audio sfx 科幻自動門打開的聲音
 $stable-audio music 安靜的主選單音樂，60 秒
 ```
 
-也可以不打指令，直接說「幫我做一個爆炸音效」，AI 就會用這個 skill。
+### 也可以直接用說的
+
+不用打指令。用自己的話描述想要的聲音，Claude Code 和 Codex 都會自己判斷要用這個 skill：
+```
+幫我做一個雷射槍射擊的遊戲音效
+我要一段 60 秒、輕鬆的主選單音樂
+撿金幣的音效給我 5 個版本，要 ogg 給 Godot 用
+```
 
 | 子指令 | 做什麼 |
 |---|---|
@@ -104,9 +111,30 @@ $stable-audio music 安靜的主選單音樂，60 秒
 |---|---|---|
 | CPU（官方 LiteRT 版） | Linux 實測過 | 約 20 秒 |
 | Intel 內顯（PyTorch XPU，fp16） | 實驗功能，在一台 Intel Core Ultra 5 筆電上測過 | 約 2 秒 |
-| NVIDIA、Apple Silicon、Windows | 尚未支援 | — |
+| Apple Silicon Mac（官方 MLX 版） | 實驗功能，尚未用這個 skill 實測 | — |
+| Windows（WSL2 + CPU） | 未實測 | — |
+| NVIDIA | 尚未支援 | — |
 
 時間只算生成，是在同一台筆電上量的。Intel 內顯版下載量比較大，而且要先在 Hugging Face 取得 PyTorch 權重的存取權限。詳細說明：[references/hardware.md](../references/hardware.md)（英文）。
+
+### Mac
+
+Apple Silicon 的 Mac（M1 以後）執行 `setup` 時會選 `mlx` 後端，用 Stability AI 官方的 MLX 版在 Mac 的 GPU 上生成。請先裝好 `git` 和 `uv`（例如 `brew install git uv ffmpeg`）。`mlx` 後端還沒用這個 skill 實測過，如果失敗，改用 CPU 版：
+```
+/stable-audio setup --backend cpu
+```
+Intel 的 Mac 可以試試 CPU 版（未實測）。
+
+### Windows
+
+不支援直接在 Windows 上安裝，請用 WSL2（未實測）：
+1. 在 PowerShell 執行 `wsl --install`，重新開機後就會裝好 Ubuntu。
+2. 在 Ubuntu 裡安裝工具和你的 AI 助手（Claude Code 或 Codex）：
+```
+sudo apt update && sudo apt install -y git ffmpeg python3
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+3. 在 Ubuntu 裡用上面 Linux 的 `git clone` 指令安裝這個 skill，在 Ubuntu 裡啟動 AI 助手，使用 CPU 版。
 
 ### 在 Codex 裡用 Intel 內顯
 

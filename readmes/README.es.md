@@ -63,7 +63,7 @@ Instala esta skill: https://github.com/terrylinooo/stable-audio-skill
 
 Para usar la skill en un solo proyecto, clona el repositorio en `.claude/skills/stable-audio` (Claude Code) o `.agents/skills/stable-audio` (Codex) dentro del proyecto. Si la skill no aparece, reinicia el asistente.
 
-Necesitas Linux x86-64, Python 3.9 o posterior, `git`, [`uv`](https://docs.astral.sh/uv/) y `ffmpeg` para MP3, OGG y el posprocesado.
+Necesitas Linux x86-64 o un Mac con Apple Silicon (en Windows, mediante WSL2), Python 3.9 o posterior, `git`, [`uv`](https://docs.astral.sh/uv/) y `ffmpeg` para MP3, OGG y el posprocesado.
 
 ## Uso
 
@@ -87,7 +87,14 @@ $stable-audio sfx sonido de una puerta corredera futurista al abrirse
 $stable-audio music música tranquila para el menú principal, 60 segundos
 ```
 
-También puedes decir «créame un efecto de sonido de una explosión» y el asistente usará la skill.
+### O simplemente pídelo
+
+No hace falta ningún comando. Describe el sonido con tus palabras y tanto Claude Code como Codex eligen el skill por su cuenta.
+```
+Hazme un efecto de disparo de pistola láser para mi juego
+Necesito 60 segundos de música tranquila para el menú principal
+Dame 5 versiones de un sonido de moneda, en ogg para Godot
+```
 
 | Subcomando | Qué hace |
 |---|---|
@@ -104,9 +111,30 @@ Los archivos se guardan en `./stable-audio-output/<time>-<name>/` dentro del pro
 |---|---|---|
 | CPU (versión oficial de LiteRT) | Probado en Linux | ~20 s |
 | GPU Intel (PyTorch XPU, fp16) | Experimental, probado en un portátil con Intel Core Ultra 5 | ~2 s |
-| NVIDIA, Apple Silicon, Windows | Aún sin soporte | — |
+| Mac con Apple Silicon (versión oficial de MLX) | Experimental, aún sin probar con esta skill | — |
+| Windows (WSL2 + CPU) | Sin probar | — |
+| NVIDIA | Aún sin soporte | — |
 
 Los tiempos corresponden solo a la generación y se midieron en un único portátil. El backend para GPU Intel requiere descargas más grandes y permiso para acceder a los pesos restringidos de PyTorch en Hugging Face. Consulta [references/hardware.md](../references/hardware.md) (en inglés) para más detalles.
+
+### Mac
+
+En un Mac con Apple Silicon (M1 o posterior), `setup` selecciona el backend `mlx`, que ejecuta la versión oficial de MLX de Stability AI en la GPU del Mac. Instala primero `git` y `uv` (por ejemplo, con `brew install git uv ffmpeg`). El backend `mlx` aún no se ha probado con esta skill. Si falla, usa el backend de CPU:
+```
+/stable-audio setup --backend cpu
+```
+En los Mac con procesador Intel puedes probar el backend de CPU (sin probar).
+
+### Windows
+
+No se admite la ejecución nativa en Windows. Usa WSL2 (sin probar):
+1. En PowerShell, ejecuta `wsl --install` y reinicia el equipo. Este comando instala Ubuntu.
+2. En Ubuntu, instala las herramientas y tu agente (Claude Code o Codex):
+```
+sudo apt update && sudo apt install -y git ffmpeg python3
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+3. En Ubuntu, instala esta skill con el comando `git clone` para Linux que aparece más arriba, inicia el agente en Ubuntu y usa el backend de CPU.
 
 ### Usar una GPU de Intel en Codex
 

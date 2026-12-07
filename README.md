@@ -63,7 +63,7 @@ Install this skill: https://github.com/terrylinooo/stable-audio-skill
 
 For one project only, clone into `.claude/skills/stable-audio` (Claude Code) or `.agents/skills/stable-audio` (Codex) inside the project. Restart the agent if the skill does not show up.
 
-Requirements: Linux x86-64, Python 3.9+, `git`, [`uv`](https://docs.astral.sh/uv/), and `ffmpeg` for MP3/OGG and post-processing.
+Requirements: Linux x86-64 or an Apple Silicon Mac (Windows via WSL2), Python 3.9+, `git`, [`uv`](https://docs.astral.sh/uv/), and `ffmpeg` for MP3/OGG and post-processing.
 
 ## Use
 
@@ -87,7 +87,14 @@ $stable-audio sfx sci-fi door sliding open
 $stable-audio music calm main menu music, 60 seconds
 ```
 
-You can also just ask, for example "make me an explosion sound effect", and the agent will use the skill.
+### Or just say it
+
+No command needed. Describe the sound in your own words and the agent picks the skill by itself, in Claude Code and in Codex:
+```
+Make a laser gun shot sound effect for my game
+I need 60 seconds of calm music for the main menu
+Give me 5 versions of a coin pickup sound, as ogg for Godot
+```
 
 | Subcommand | What it does |
 |---|---|
@@ -104,9 +111,30 @@ Output goes to `./stable-audio-output/<time>-<name>/` in your project.
 |---|---|---|
 | CPU (official LiteRT build) | Tested on Linux | ~20 s |
 | Intel GPU (PyTorch XPU, fp16) | Experimental, tested on one Intel Core Ultra 5 laptop | ~2 s |
-| NVIDIA, Apple Silicon, Windows | Not supported yet | — |
+| Apple Silicon Mac (official MLX build) | Experimental, untested with this skill | — |
+| Windows (WSL2 + CPU) | Untested | — |
+| NVIDIA | Not supported yet | — |
 
 Times are generation only, on one laptop. The Intel GPU backend needs larger downloads and Hugging Face access to the gated PyTorch weights. Details: [references/hardware.md](references/hardware.md).
+
+### Mac
+
+On an Apple Silicon Mac (M1 or later), `setup` picks the `mlx` backend, which runs Stability AI's official MLX build on the Mac's GPU. Install `git` and `uv` first (for example `brew install git uv ffmpeg`). The `mlx` backend has not been tested with this skill yet; if it fails, use the CPU backend:
+```
+/stable-audio setup --backend cpu
+```
+Intel Macs can try the CPU backend (untested).
+
+### Windows
+
+Native Windows is not supported. Use WSL2 (untested):
+1. In PowerShell, run `wsl --install` and restart. This installs Ubuntu.
+2. In Ubuntu, install the tools and your agent (Claude Code or Codex):
+```
+sudo apt update && sudo apt install -y git ffmpeg python3
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+3. Install this skill inside Ubuntu with the Linux `git clone` command above, start the agent inside Ubuntu, and use the CPU backend.
 
 ### Intel GPU in Codex
 

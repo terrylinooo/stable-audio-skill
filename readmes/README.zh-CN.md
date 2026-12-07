@@ -63,7 +63,7 @@ git clone https://github.com/terrylinooo/stable-audio-skill ~/.agents/skills/sta
 
 如果只想在某个项目里使用，请克隆到该项目下的 `.claude/skills/stable-audio`（Claude Code）或 `.agents/skills/stable-audio`（Codex）。如果找不到这个 skill，重启编程助手。
 
-需要 Linux x86-64、Python 3.9 或更高版本、`git`、[`uv`](https://docs.astral.sh/uv/)，以及用于 MP3、OGG 转码和后期处理的 `ffmpeg`。
+需要 Linux x86-64 或搭载 Apple 芯片的 Mac（Windows 通过 WSL2 运行）、Python 3.9 或更高版本、`git`、[`uv`](https://docs.astral.sh/uv/)，以及用于 MP3、OGG 转码和后期处理的 `ffmpeg`。
 
 ## 使用方法
 
@@ -87,7 +87,14 @@ $stable-audio sfx 科幻舱门滑开的声音
 $stable-audio music 舒缓的主菜单配乐，60 秒
 ```
 
-你也可以直接说“帮我做个爆炸音效”，编程助手会自动调用这个 skill。
+### 也可以直接说
+
+不用输入命令。用自己的话描述想要的声音，Claude Code 和 Codex 都会自己判断要用这个 skill：
+```
+帮我做一个激光枪射击的游戏音效
+我要一段 60 秒、轻松的主菜单音乐
+捡金币的音效给我 5 个版本，要 ogg 给 Godot 用
+```
 
 | 子命令 | 用途 |
 |---|---|
@@ -104,9 +111,30 @@ $stable-audio music 舒缓的主菜单配乐，60 秒
 |---|---|---|
 | CPU（官方 LiteRT 版） | 已在 Linux 上测试 | 约 20 秒 |
 | Intel 显卡（PyTorch XPU，fp16） | 实验性支持，已在一台 Intel Core Ultra 5 笔记本上测试 | 约 2 秒 |
-| NVIDIA、Apple Silicon、Windows | 暂不支持 | — |
+| 搭载 Apple 芯片的 Mac（官方 MLX 版） | 实验性支持，尚未在此技能中测试 | — |
+| Windows（WSL2 + CPU） | 未测试 | — |
+| NVIDIA | 暂不支持 | — |
 
 耗时在同一台笔记本上测得，只计生成时间。Intel 显卡后端的下载量更大，还需要在 Hugging Face 上获得受限 PyTorch 权重的访问权限。详见 [references/hardware.md](../references/hardware.md)（英文）。
+
+### Mac
+
+在搭载 Apple 芯片（M1 或更新型号）的 Mac 上，`setup` 会选择 `mlx` 后端，通过 Stability AI 的官方 MLX 版在 Mac 的 GPU 上生成音频。请先安装 `git` 和 `uv`（例如运行 `brew install git uv ffmpeg`）。此技能尚未测试过 `mlx` 后端。如果运行失败，请改用 CPU 后端：
+```
+/stable-audio setup --backend cpu
+```
+搭载 Intel 处理器的 Mac 可以尝试使用 CPU 后端（未测试）。
+
+### Windows
+
+暂不支持在 Windows 上原生运行，请使用 WSL2（未测试）：
+1. 在 PowerShell 中运行 `wsl --install`，然后重启电脑。该命令会安装 Ubuntu。
+2. 在 Ubuntu 中安装所需工具和你的 AI 助手（Claude Code 或 Codex）：
+```
+sudo apt update && sudo apt install -y git ffmpeg python3
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+3. 在 Ubuntu 中运行上面的 Linux `git clone` 命令来安装此技能，然后在 Ubuntu 中启动 AI 助手，使用 CPU 后端。
 
 ### 在 Codex 中使用 Intel 显卡
 

@@ -63,7 +63,7 @@ Pasang skill ini: https://github.com/terrylinooo/stable-audio-skill
 
 Jika hanya ingin memakainya di satu proyek, kloning repositori ke `.claude/skills/stable-audio` (Claude Code) atau `.agents/skills/stable-audio` (Codex) di dalam proyek tersebut. Jika skill belum muncul, mulai ulang asisten.
 
-Anda memerlukan Linux x86-64, Python 3.9 atau lebih baru, `git`, [`uv`](https://docs.astral.sh/uv/), dan `ffmpeg` untuk ekspor MP3/OGG dan pemrosesan audio setelah dibuat.
+Anda memerlukan Linux x86-64 atau Mac dengan chip Apple Silicon (di Windows, lewat WSL2), Python 3.9 atau lebih baru, `git`, [`uv`](https://docs.astral.sh/uv/), dan `ffmpeg` untuk ekspor MP3/OGG dan pemrosesan audio setelah dibuat.
 
 ## Cara pakai
 
@@ -87,7 +87,14 @@ $stable-audio sfx suara pintu geser futuristis saat terbuka
 $stable-audio music musik yang tenang untuk menu utama, 60 detik
 ```
 
-Anda juga bisa langsung bilang, misalnya, “buatkan efek suara ledakan”, dan asisten akan memakai skill ini.
+### Atau cukup bilang saja
+
+Tidak perlu perintah. Jelaskan suara yang diinginkan dengan kata-kata sendiri, Claude Code maupun Codex akan memilih skill ini sendiri.
+```
+Buatkan efek suara tembakan pistol laser untuk game saya
+Saya butuh musik santai 60 detik untuk menu utama
+Kasih 5 versi suara ambil koin, format ogg untuk Godot
+```
 
 | Subperintah | Fungsi |
 |---|---|
@@ -104,9 +111,30 @@ Hasilnya disimpan di `./stable-audio-output/<time>-<name>/` dalam proyek Anda.
 |---|---|---|
 | CPU (build resmi LiteRT) | Diuji di Linux | Sekitar 20 detik |
 | GPU Intel (PyTorch XPU, fp16) | Eksperimental, diuji di satu laptop dengan Intel Core Ultra 5 | Sekitar 2 detik |
-| NVIDIA, Apple Silicon, Windows | Belum didukung | — |
+| Mac dengan chip Apple Silicon (build resmi MLX) | Eksperimental, belum diuji dengan skill ini | — |
+| Windows (WSL2 + CPU) | Belum diuji | — |
+| NVIDIA | Belum didukung | — |
 
 Waktu di atas hanya mencakup pembuatan musik dan diukur di satu laptop. Backend GPU Intel membutuhkan unduhan yang lebih besar dan izin akses ke bobot PyTorch di Hugging Face. Lihat [references/hardware.md](../references/hardware.md) (bahasa Inggris) untuk detailnya.
+
+### Mac
+
+Di Mac dengan chip Apple Silicon (M1 atau lebih baru), `setup` memilih backend `mlx`, yang menjalankan build resmi MLX dari Stability AI di GPU Mac. Pasang `git` dan `uv` terlebih dahulu (misalnya dengan `brew install git uv ffmpeg`). Backend `mlx` belum diuji dengan skill ini. Jika gagal, gunakan backend CPU:
+```
+/stable-audio setup --backend cpu
+```
+Di Mac dengan prosesor Intel, Anda bisa mencoba backend CPU (belum diuji).
+
+### Windows
+
+Skill ini tidak bisa dijalankan langsung di Windows. Gunakan WSL2 (belum diuji):
+1. Jalankan `wsl --install` di PowerShell, lalu mulai ulang komputer. Perintah ini memasang Ubuntu.
+2. Di Ubuntu, pasang alat yang diperlukan dan agen Anda (Claude Code atau Codex):
+```
+sudo apt update && sudo apt install -y git ffmpeg python3
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+3. Di Ubuntu, pasang skill ini dengan perintah `git clone` untuk Linux di atas. Jalankan agen di Ubuntu juga, lalu gunakan backend CPU.
 
 ### Menggunakan GPU Intel di Codex
 

@@ -63,7 +63,7 @@ Cài giúp tôi skill này: https://github.com/terrylinooo/stable-audio-skill
 
 Nếu chỉ dùng cho một dự án, hãy clone kho mã vào `.claude/skills/stable-audio` (Claude Code) hoặc `.agents/skills/stable-audio` (Codex) trong thư mục dự án. Nếu chưa thấy skill, hãy khởi động lại trợ lý.
 
-Bạn cần Linux x86-64, Python 3.9 trở lên, `git`, [`uv`](https://docs.astral.sh/uv/) và `ffmpeg` để xuất MP3/OGG và xử lý hậu kỳ.
+Bạn cần Linux x86-64 hoặc máy Mac dùng chip Apple Silicon (trên Windows, chạy qua WSL2), Python 3.9 trở lên, `git`, [`uv`](https://docs.astral.sh/uv/) và `ffmpeg` để xuất MP3/OGG và xử lý hậu kỳ.
 
 ## Cách dùng
 
@@ -87,7 +87,14 @@ $stable-audio sfx tiếng cửa trượt mở theo phong cách khoa học viễn
 $stable-audio music nhạc nhẹ nhàng cho menu chính, 60 giây
 ```
 
-Bạn cũng có thể nói thẳng, chẳng hạn “tạo giúp tôi hiệu ứng tiếng nổ”, và trợ lý sẽ dùng skill này.
+### Hoặc chỉ cần nói
+
+Không cần lệnh. Mô tả âm thanh bằng lời của bạn, cả Claude Code và Codex đều tự chọn skill này.
+```
+Làm cho tôi hiệu ứng âm thanh bắn súng laser cho game
+Tôi cần 60 giây nhạc nhẹ nhàng cho menu chính
+Cho tôi 5 phiên bản âm thanh nhặt xu, dạng ogg cho Godot
+```
 
 | Lệnh con | Chức năng |
 |---|---|
@@ -104,9 +111,30 @@ Kết quả được lưu vào `./stable-audio-output/<time>-<name>/` trong dự
 |---|---|---|
 | CPU (bản LiteRT chính thức) | Đã thử nghiệm trên Linux | Khoảng 20 giây |
 | GPU Intel (PyTorch XPU, fp16) | Tính năng thử nghiệm, đã chạy thử trên một laptop dùng Intel Core Ultra 5 | Khoảng 2 giây |
-| NVIDIA, Apple Silicon, Windows | Chưa được hỗ trợ | — |
+| Mac dùng chip Apple Silicon (bản MLX chính thức) | Đang thử nghiệm, chưa kiểm thử với skill này | — |
+| Windows (WSL2 + CPU) | Chưa kiểm thử | — |
+| NVIDIA | Chưa được hỗ trợ | — |
 
 Thời gian trên chỉ tính khâu tạo nhạc và được đo trên một laptop. Backend dùng GPU Intel cần tải các tệp lớn hơn và cần quyền truy cập trọng số PyTorch bị giới hạn trên Hugging Face. Xem chi tiết trong [references/hardware.md](../references/hardware.md) (tiếng Anh).
+
+### Mac
+
+Trên máy Mac dùng chip Apple Silicon (M1 trở lên), `setup` chọn backend `mlx` để chạy bản MLX chính thức của Stability AI trên GPU của máy. Hãy cài `git` và `uv` trước (ví dụ bằng lệnh `brew install git uv ffmpeg`). Backend `mlx` chưa được kiểm thử với skill này. Nếu gặp lỗi, hãy dùng backend CPU:
+```
+/stable-audio setup --backend cpu
+```
+Trên máy Mac dùng chip Intel, bạn có thể thử backend CPU (chưa kiểm thử).
+
+### Windows
+
+Skill này không hỗ trợ chạy trực tiếp trên Windows. Hãy dùng WSL2 (chưa kiểm thử):
+1. Chạy `wsl --install` trong PowerShell rồi khởi động lại máy. Lệnh này sẽ cài Ubuntu.
+2. Trong Ubuntu, cài các công cụ cần thiết và trợ lý của bạn (Claude Code hoặc Codex):
+```
+sudo apt update && sudo apt install -y git ffmpeg python3
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+3. Trong Ubuntu, dùng lệnh `git clone` dành cho Linux ở trên để cài skill này. Sau đó khởi chạy trợ lý trong Ubuntu và dùng backend CPU.
 
 ### Dùng GPU Intel trong Codex
 

@@ -63,7 +63,7 @@ Bu beceriyi kur: https://github.com/terrylinooo/stable-audio-skill
 
 Beceriyi yalnızca bir projede kullanacaksan depoyu proje içindeki `.claude/skills/stable-audio` (Claude Code) veya `.agents/skills/stable-audio` (Codex) klasörüne klonla. Beceri görünmüyorsa ajanı yeniden başlat.
 
-Linux x86-64, Python 3.9 veya üzeri, `git`, [`uv`](https://docs.astral.sh/uv/) ve MP3/OGG ile son işleme için `ffmpeg` gerekir.
+Linux x86-64 veya Apple Silicon işlemcili bir Mac (Windows’ta WSL2 üzerinden), Python 3.9 veya üzeri, `git`, [`uv`](https://docs.astral.sh/uv/) ve MP3/OGG ile son işleme için `ffmpeg` gerekir.
 
 ## Kullanım
 
@@ -87,7 +87,14 @@ $stable-audio sfx bilim kurgu tarzı sürgülü kapının açılma sesi
 $stable-audio music sakin ana menü müziği, 60 saniye
 ```
 
-“Bana bir patlama efekti yap” demen de yeterli. Ajan bu beceriyi kullanır.
+### Ya da sadece söyleyin
+
+Komut gerekmez. İstediğiniz sesi kendi cümlelerinizle anlatın; Claude Code da Codex de bu skill'i kendisi seçer.
+```
+Oyunum için lazer silahı atış efekti yap
+Ana menü için 60 saniyelik sakin bir müzik lazım
+Para toplama sesinden 5 versiyon, Godot için ogg olarak
+```
 
 | Alt komut | İşlevi |
 |---|---|
@@ -104,9 +111,30 @@ $stable-audio music sakin ana menü müziği, 60 saniye
 |---|---|---|
 | CPU (resmî LiteRT derlemesi) | Linux’ta denendi | ~20 sn |
 | Intel GPU (PyTorch XPU, fp16) | Deneysel, bir Intel Core Ultra 5 dizüstü bilgisayarda denendi | ~2 sn |
-| NVIDIA, Apple Silicon, Windows | Henüz desteklenmiyor | — |
+| Apple Silicon işlemcili Mac (resmî MLX derlemesi) | Deneysel, bu beceriyle henüz denenmedi | — |
+| Windows (WSL2 + CPU) | Denenmedi | — |
+| NVIDIA | Henüz desteklenmiyor | — |
 
 Süreler tek bir dizüstü bilgisayarda ölçüldü ve yalnızca üretim süresini kapsıyor. Intel GPU arka ucu için daha fazla veri indirmen ve Hugging Face’teki PyTorch ağırlıklarına erişim izni alman gerekir. Ayrıntılar için [references/hardware.md](../references/hardware.md) (İngilizce) dosyasına bakabilirsin.
+
+### Mac
+
+Apple Silicon işlemcili (M1 veya daha yeni) bir Mac’te `setup`, Stability AI’ın resmî MLX derlemesini Mac’in GPU’sunda çalıştıran `mlx` arka ucunu seçer. Önce `git` ve `uv` araçlarını kur (örneğin `brew install git uv ffmpeg` komutuyla). `mlx` arka ucu bu beceriyle henüz denenmedi. Çalışmazsa CPU arka ucunu kullan:
+```
+/stable-audio setup --backend cpu
+```
+Intel işlemcili Mac’lerde CPU arka ucunu deneyebilirsin (denenmedi).
+
+### Windows
+
+Doğrudan Windows’ta çalıştırma desteklenmiyor. WSL2 kullan (denenmedi):
+1. PowerShell’de `wsl --install` komutunu çalıştır ve bilgisayarı yeniden başlat. Bu komut Ubuntu’yu kurar.
+2. Ubuntu’da gerekli araçları ve ajanını (Claude Code veya Codex) kur:
+```
+sudo apt update && sudo apt install -y git ffmpeg python3
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+3. Yukarıdaki Linux `git clone` komutuyla bu beceriyi Ubuntu’ya kur. Ajanı da Ubuntu’da başlat ve CPU arka ucunu kullan.
 
 ### Codex’te Intel GPU kullanımı
 
