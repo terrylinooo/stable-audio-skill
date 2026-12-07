@@ -1,0 +1,5 @@
+interface:
+  display_name: "Stable Audio (local)"
+  short_description: "Generate game sound effects and music locally with Stable Audio 3"
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,11 @@
+Use the image tool to generate one image.
+STYLE: clean modern developer-tool hero image, dark charcoal background (#111318) with a subtle grid, crisp minimal shapes, one warm orange accent (#ff7a3d) and one cool teal (#38d6c4).
+SCENE: on the left, a minimal terminal window with a blinking cursor and abstract grey lines (no readable characters). From it a single glowing waveform flows to the right and splits into two branches: the upper branch ends in small crisp line icons of game sounds (a coin, an explosion burst, a door, a footprint), the lower branch becomes a smooth music waveform with a few equalizer bars. Calm, precise, premium.
+ABSOLUTE RULES: no text, no letters, no numbers, no logos, no brand marks, no people, no astronauts, no Moon, no space scene. No musical notation. One image, no panels.
+COMPOSITION: wide banner 1536x768 (2:1), used as a GitHub repository banner and social preview, may be cropped to 1280x640: keep important elements inside the middle 80%. Must read clearly as a small thumbnail.
+THEME: a local AI tool that turns a typed request into game sound effects and music on your own computer.
+Save it as ./a.png in the current folder.
+
+# Text added afterwards with ImageMagick (not generated):
+# magick a.png -font JetBrainsMonoNerdFont-Bold.ttf -pointsize 70 -fill '#f2f2f2' -annotate +160+118 'stable-audio-skill' \
+#   -font NotoSans-Regular.ttf -pointsize 30 -fill '#9aa3ad' -annotate +164+170 'Game sound effects and music, generated locally by Claude Code and Codex' cover.png
