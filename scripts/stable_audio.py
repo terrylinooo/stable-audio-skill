@@ -26,7 +26,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-SKILL_VERSION = "0.1.0"
+SKILL_VERSION = "0.2.0"
 SKILL_DIR = Path(__file__).resolve().parent.parent
 UPSTREAM_URL = "https://github.com/Stability-AI/stable-audio-3"
 UPSTREAM_COMMIT = "790793b"  # tested revision of Stability-AI/stable-audio-3
